@@ -1,5 +1,35 @@
-# SHAN YANG homepage
+# Shan Yang
 
+I optimize LLM inference on NVIDIA GPUs and Apple Silicon. My work in [SGLang](https://github.com/sgl-project/sglang) and [vLLM-Metal](https://github.com/vllm-project/vllm-metal) focuses on reducing memory traffic in attention kernels, running low-precision models on older GPUs, and scheduling prefill and decode together.
+
+[GitHub](https://github.com/syang-genai) · [SGLang contributions](https://github.com/sgl-project/sglang/pulls?q=is%3Apr+author%3Asyang-genai+is%3Amerged) · [vLLM-Metal contributions](https://github.com/vllm-project/vllm-metal/pulls?q=is%3Apr+author%3Asyang-genai+is%3Amerged)
+
+## SGLang · DeepSeek-V4.1 on NVIDIA Ampere
+
+[4 merged pull requests](https://github.com/sgl-project/sglang/pulls?q=is%3Apr+author%3Asyang-genai+is%3Amerged) as of December 2026
+
+- **Prefill attention.** I fused the indexer's 32 per-head dot products and score reduction into one Triton kernel. This avoids writing and rereading a BF16 intermediate of up to **1 GiB per chunk**. All 48 configurations in my A100 tuning sweep matched the reference bit for bit. [#54322](https://github.com/sgl-project/sglang/pull/54322)
+- **Decode latency.** I enabled fused mHC post-processing, combination and normalization on SM80. At 48 rows on an A100, GPU time fell from **13.6 to 7.7 µs** per layer boundary in a CUDA graph microbenchmark. [#54279](https://github.com/sgl-project/sglang/pull/54279)
+- **FP8 compatibility.** I added E4M3 byte decoding for paged KV cache dequantization and Engram table lookups on GPUs without native FP8 conversion support. [#54581](https://github.com/sgl-project/sglang/pull/54581)
+
+**Open pull requests** · I’m extending the SM80 implementation with Triton kernels for [sparse MLA](https://github.com/sgl-project/sglang/pull/55565), [block-scaled FP8 GEMM](https://github.com/sgl-project/sglang/pull/55568) and [MXFP4 MoE](https://github.com/sgl-project/sglang/pull/55509).
+
+## vLLM-Metal · LLM serving on Apple Silicon
+
+[9 merged pull requests](https://github.com/vllm-project/vllm-metal/pulls?q=is%3Apr+author%3Asyang-genai+is%3Amerged) as of December 2026
+
+I implemented grouped-query attention (GQA) kernels for TurboQuant and integrated them into the decode path. I also changed how mixed batches split prefill and decode work, then enabled concurrent execution of the two kernels.
+
+| Serving benchmark on Apple M5 · Qwen3-4B-4bit | Output throughput | Latency | Merged PRs |
+| --- | ---: | --- | --- |
+| TurboQuant decode, 8K input, 4 concurrent requests | **+18.6%** | 15% lower median time per output token | [#1174](https://github.com/vllm-project/vllm-metal/pull/1174) · [#1185](https://github.com/vllm-project/vllm-metal/pull/1185) |
+| Mixed batches, prefill-heavy workload | **+18.6%** | 28% lower median time to first token | [#1159](https://github.com/vllm-project/vllm-metal/pull/1159) |
+
+I measured each change separately with `vllm bench serve`. The mixed-batch follow-up removed the minimum decode-work threshold once the two kernels could run concurrently. [#1189](https://github.com/vllm-project/vllm-metal/pull/1189)
+
+**Sliding-window attention.** I fixed how the backend detects Gemma 3’s sliding windows, bounded GQA decode work to the active window, and routed eligible layers through the optimized kernel. [#1377](https://github.com/vllm-project/vllm-metal/pull/1377) · [#1358](https://github.com/vllm-project/vllm-metal/pull/1358) · [#1401](https://github.com/vllm-project/vllm-metal/pull/1401)
+
+---
 
 ## MFTF: Mask-free Training-free Object Level Layout Control Diffusion Model
 
